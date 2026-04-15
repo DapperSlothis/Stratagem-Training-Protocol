@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Stratagem Training Protocol</title>
+
     <style>
         :root {
             --hd-yellow: #ffe800;
@@ -16,7 +17,6 @@
             color: white;
             font-family: 'Courier New', Courier, monospace;
             display: flex;
-            flex-direction: column;
             align-items: center;
             justify-content: center;
             height: 100vh;
@@ -25,6 +25,41 @@
             text-transform: uppercase;
         }
 
+        /* ===== TITLE SCREEN ===== */
+        #title-screen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: var(--hd-bg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            text-align: center;
+        }
+
+        #title-screen h1 {
+            color: var(--hd-yellow);
+            font-size: 2.5rem;
+            letter-spacing: 4px;
+            margin-bottom: 20px;
+        }
+
+        .creator {
+            color: #888;
+            margin-bottom: 30px;
+        }
+
+        .start-text {
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            50% { opacity: 0.3; }
+        }
+
+        /* ===== GAME UI ===== */
         #game-container {
             text-align: center;
             border: 3px solid var(--hd-yellow);
@@ -32,7 +67,6 @@
             background: rgba(255, 232, 0, 0.03);
             box-shadow: 0 0 30px rgba(255, 232, 0, 0.1);
             min-width: 450px;
-            position: relative;
         }
 
         #timer-bar-container {
@@ -89,7 +123,7 @@
         .arrow.completed { color: var(--hd-yellow); border-color: var(--hd-yellow); background: rgba(255, 232, 0, 0.2); }
 
         #score-display { font-size: 1.4rem; color: #888; margin-bottom: 10px; }
-        
+
         #leaderboard {
             margin-top: 20px;
             font-size: 0.8rem;
@@ -109,197 +143,181 @@
             font-weight: bold;
             cursor: pointer;
             font-family: inherit;
-            text-transform: uppercase;
         }
 
         #retry-btn:hover { background: white; }
     </style>
 </head>
+
 <body>
 
-    <div id="game-container">
-        <div id="info-row">
-            <div id="stage-display">STAGE: 1</div>
-            <div id="multiplier-display">SPEED: 1.0x</div>
-        </div>
-        <div id="timer-bar-container"><div id="timer-bar"></div></div>
-        <div id="stratagem-name">READY...</div>
-        <div id="arrow-container"></div>
-        <div id="score-display">SCORE: 0</div>
-        
-        <button id="retry-btn" onclick="resetGame()">Deploy Again</button>
+<!-- ===== TITLE SCREEN ===== -->
+<div id="title-screen">
+    <h1>STRATAGEM TRAINING PROTOCOL</h1>
+    <p class="creator">Created by Erik Finke</p>
+    <p class="start-text">Press Any Key to Deploy</p>
+</div>
 
-        <div id="leaderboard">
-            <div style="text-align:center; margin-bottom: 5px;">-- HIGH SCORES --</div>
-            <div id="high-scores-list"></div>
-        </div>
+<!-- ===== GAME ===== -->
+<div id="game-container">
+    <div id="info-row">
+        <div id="stage-display">STAGE: 1</div>
+        <div id="multiplier-display">SPEED: 1.0x</div>
     </div>
 
-    <script>
-        const stratagems = [
-            { name: "Reinforce", code: ["w", "s", "d", "a", "w"] },
-            { name: "Orbital Precision Strike", code: ["d", "d", "w"] },
-            { name: "Eagle Airstrike", code: ["w", "d", "s", "d"] },
-            { name: "Sentry Turret", code: ["s", "w", "d", "d", "w"] },
-            { name: "Supply Pack", code: ["s", "a", "s", "w", "w", "d"] },
-            { name: "500KG Bomb", code: ["w", "d", "s", "s", "s"] },
-            { name: "Orbital Railcannon", code: ["d", "w", "s", "s", "d"] },
-            { name: "Cluster Bomb", code: ["w", "d", "s", "s", "d"] }
-        ];
+    <div id="timer-bar-container">
+        <div id="timer-bar"></div>
+    </div>
 
-        let currentStratagem = {};
-        let currentIndex = 0;
-        let score = 0;
-        let stagesCompleted = 0;
-        let timeLeft = 100;
-        let gameActive = true;
-        let lastTime = Date.now();
-        
-        const nameEl = document.getElementById('stratagem-name');
-        const arrowContainer = document.getElementById('arrow-container');
-        const scoreEl = document.getElementById('score-display');
-        const stageEl = document.getElementById('stage-display');
-        const multiEl = document.getElementById('multiplier-display');
-        const timerBar = document.getElementById('timer-bar');
-        const retryBtn = document.getElementById('retry-btn');
-        const highScoresList = document.getElementById('high-scores-list');
+    <div id="stratagem-name">READY...</div>
+    <div id="arrow-container"></div>
+    <div id="score-display">SCORE: 0</div>
 
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    <button id="retry-btn" onclick="resetGame()">Deploy Again</button>
 
-        function playErrorSound() {
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(100, audioCtx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(20, audioCtx.currentTime + 0.6);
-            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-            gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.6);
-            osc.connect(gain); gain.connect(audioCtx.destination);
-            osc.start(); osc.stop(audioCtx.currentTime + 0.6);
-        }
+    <div id="leaderboard">
+        <div style="text-align:center;">-- HIGH SCORES --</div>
+        <div id="high-scores-list"></div>
+    </div>
+</div>
 
-        function initGame() {
-            updateLeaderboardDisplay();
-            pickStratagem();
-            requestAnimationFrame(gameLoop);
-        }
+<script>
+const stratagems = [
+    { name: "Reinforce", code: ["w","s","d","a","w"] },
+    { name: "Orbital Precision Strike", code: ["d","d","w"] },
+    { name: "Eagle Airstrike", code: ["w","d","s","d"] }
+];
 
-        function pickStratagem() {
-            currentStratagem = stratagems[Math.floor(Math.random() * stratagems.length)];
+let currentStratagem = {};
+let currentIndex = 0;
+let score = 0;
+let stagesCompleted = 0;
+let timeLeft = 100;
+let gameActive = true;
+let gameStarted = false;
+let lastTime = Date.now();
+
+const nameEl = document.getElementById('stratagem-name');
+const arrowContainer = document.getElementById('arrow-container');
+const scoreEl = document.getElementById('score-display');
+const stageEl = document.getElementById('stage-display');
+const multiEl = document.getElementById('multiplier-display');
+const timerBar = document.getElementById('timer-bar');
+const retryBtn = document.getElementById('retry-btn');
+
+function initGame() {}
+
+function startGame() {
+    if (gameStarted) return;
+
+    gameStarted = true;
+    document.getElementById('title-screen').style.display = 'none';
+    lastTime = Date.now();
+    pickStratagem();
+    requestAnimationFrame(gameLoop);
+}
+
+function pickStratagem() {
+    currentStratagem = stratagems[Math.floor(Math.random()*stratagems.length)];
+    currentIndex = 0;
+    nameEl.innerText = currentStratagem.name;
+    renderArrows();
+}
+
+function renderArrows() {
+    arrowContainer.innerHTML = '';
+    const icons = { w:'↑', s:'↓', a:'←', d:'→' };
+
+    currentStratagem.code.forEach((key,index)=>{
+        const div = document.createElement('div');
+        div.classList.add('arrow');
+        if(index < currentIndex) div.classList.add('completed');
+        if(index === currentIndex) div.classList.add('active');
+        div.innerText = icons[key];
+        arrowContainer.appendChild(div);
+    });
+}
+
+function gameLoop() {
+    if (!gameActive) return;
+
+    let now = Date.now();
+    let deltaTime = (now - lastTime)/1000;
+    lastTime = now;
+
+    let difficultyMultiplier = 1 + (stagesCompleted * 0.05);
+    multiEl.innerText = `SPEED: ${difficultyMultiplier.toFixed(1)}x`;
+
+    timeLeft -= (100/30)*deltaTime*difficultyMultiplier;
+    timerBar.style.width = Math.max(0,timeLeft)+"%";
+
+    if(timeLeft <= 0){
+        endGame();
+    } else {
+        requestAnimationFrame(gameLoop);
+    }
+}
+
+function endGame() {
+    gameActive = false;
+    nameEl.innerText = "TIME EXPIRED";
+    nameEl.style.color = "var(--hd-red)";
+    retryBtn.style.display = "block";
+}
+
+function resetGame() {
+    score = 0;
+    stagesCompleted = 0;
+    timeLeft = 100;
+    gameActive = true;
+    lastTime = Date.now();
+    scoreEl.innerText = "SCORE: 0";
+    stageEl.innerText = "STAGE: 1";
+    nameEl.style.color = "var(--hd-yellow)";
+    retryBtn.style.display = "none";
+    pickStratagem();
+    requestAnimationFrame(gameLoop);
+}
+
+window.addEventListener('keydown', (e)=>{
+    if(!gameStarted){
+        startGame();
+        return;
+    }
+
+    if(!gameActive) return;
+
+    let key = e.key.toLowerCase();
+    let input = key;
+
+    if(key==="arrowup") input="w";
+    if(key==="arrowdown") input="s";
+    if(key==="arrowleft") input="a";
+    if(key==="arrowright") input="d";
+
+    if(['w','a','s','d'].includes(input)){
+        if(input === currentStratagem.code[currentIndex]){
+            currentIndex++;
+
+            if(currentIndex === currentStratagem.code.length){
+                score += 100;
+                stagesCompleted++;
+                scoreEl.innerText = `SCORE: ${score}`;
+                stageEl.innerText = `STAGE: ${stagesCompleted+1}`;
+                timeLeft = Math.min(timeLeft+12,100);
+                pickStratagem();
+            } else {
+                renderArrows();
+            }
+        } else {
             currentIndex = 0;
-            nameEl.innerText = currentStratagem.name;
             renderArrows();
         }
+    }
+});
 
-        function renderArrows() {
-            arrowContainer.innerHTML = '';
-            currentStratagem.code.forEach((key, index) => {
-                const div = document.createElement('div');
-                div.classList.add('arrow');
-                if (index < currentIndex) div.classList.add('completed');
-                if (index === currentIndex) div.classList.add('active');
-                const icons = { w: '↑', s: '↓', a: '←', d: '→' };
-                div.innerText = icons[key];
-                arrowContainer.appendChild(div);
-            });
-        }
+initGame();
+</script>
 
-        function gameLoop() {
-            if (!gameActive) return;
-            
-            let now = Date.now();
-            let deltaTime = (now - lastTime) / 1000;
-            lastTime = now;
-
-            // BASE: 30 Seconds. 
-            // MULTIPLIER: Increases by 5% every stage.
-            let difficultyMultiplier = 1 + (stagesCompleted * 0.05);
-            multiEl.innerText = `SPEED: ${difficultyMultiplier.toFixed(1)}x`;
-            
-            timeLeft -= (100 / 30) * deltaTime * difficultyMultiplier; 
-            
-            timerBar.style.width = Math.max(0, timeLeft) + "%";
-
-            if (timeLeft <= 0) {
-                endGame();
-            } else {
-                requestAnimationFrame(gameLoop);
-            }
-        }
-
-        function endGame() {
-            gameActive = false;
-            playErrorSound();
-            nameEl.innerText = "TIME EXPIRED";
-            nameEl.style.color = "var(--hd-red)";
-            timerBar.style.backgroundColor = "var(--hd-red)";
-            retryBtn.style.display = "block";
-            saveScore(score);
-        }
-
-        function resetGame() {
-            score = 0;
-            stagesCompleted = 0;
-            timeLeft = 100;
-            gameActive = true;
-            lastTime = Date.now();
-            scoreEl.innerText = `SCORE: 0`;
-            stageEl.innerText = `STAGE: 1`;
-            nameEl.style.color = "var(--hd-yellow)";
-            timerBar.style.backgroundColor = "var(--hd-yellow)";
-            retryBtn.style.display = "none";
-            pickStratagem();
-            requestAnimationFrame(gameLoop);
-        }
-
-        function saveScore(newScore) {
-            let scores = JSON.parse(localStorage.getItem('hd_high_scores')) || [];
-            scores.push(newScore);
-            scores.sort((a, b) => b - a);
-            scores = scores.slice(0, 5); 
-            localStorage.setItem('hd_high_scores', JSON.stringify(scores));
-            updateLeaderboardDisplay();
-        }
-
-        function updateLeaderboardDisplay() {
-            let scores = JSON.parse(localStorage.getItem('hd_high_scores')) || [];
-            highScoresList.innerHTML = scores.map((s, i) => `<div>${i+1}. ${s}</div>`).join('');
-        }
-
-        window.addEventListener('keydown', (e) => {
-            if (!gameActive) return;
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-
-            const key = e.key.toLowerCase();
-            let input = key;
-            if (key === 'arrowup') input = 'w';
-            if (key === 'arrowdown') input = 's';
-            if (key === 'arrowleft') input = 'a';
-            if (key === 'arrowright') input = 'd';
-
-            if (['w', 'a', 's', 'd'].includes(input)) {
-                if (input === currentStratagem.code[currentIndex]) {
-                    currentIndex++;
-                    if (currentIndex === currentStratagem.code.length) {
-                        score += 100;
-                        stagesCompleted++;
-                        scoreEl.innerText = `SCORE: ${score}`;
-                        stageEl.innerText = `STAGE: ${stagesCompleted + 1}`;
-                        
-                        // Refill: Still 12% back on success
-                        timeLeft = Math.min(timeLeft + 12, 100); 
-                        pickStratagem();
-                    } else {
-                        renderArrows();
-                    }
-                } else {
-                    currentIndex = 0;
-                    renderArrows();
-                }
-            }
-        });
-
-        initGame();
-    </script>
 </body>
 </html>
